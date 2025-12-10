@@ -1,0 +1,594 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <title>Borç Takip (Kart Görünüm)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <style>
+    :root {
+      --bg: #f3f4f6;
+      --card-bg: #ffffff;
+      --primary: #2563eb;
+      --danger: #dc2626;
+      --text-main: #111827;
+      --text-muted: #6b7280;
+      --border: #e5e7eb;
+      --radius-lg: 16px;
+      --radius-pill: 999px;
+      --shadow-soft: 0 10px 25px rgba(15,23,42,0.08);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      background: #e5e7eb;
+      color: var(--text-main);
+      margin: 0;
+      padding: 16px;
+    }
+
+    .shell {
+      max-width: 980px;
+      margin: 0 auto;
+    }
+
+    .header-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 16px;
+      box-shadow: var(--shadow-soft);
+      margin-bottom: 14px;
+    }
+
+    h1 {
+      font-size: 1.4rem;
+      margin: 0 0 4px;
+    }
+
+    .subtitle {
+      font-size: 0.8rem;
+      color: var(--text-muted);
+    }
+
+    .summary-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 10px;
+      font-size: 0.82rem;
+    }
+
+    .pill {
+      padding: 6px 10px;
+      border-radius: var(--radius-pill);
+      background: #eef2ff;
+      color: #1d4ed8;
+      border: 1px solid #c7d2fe;
+      white-space: nowrap;
+    }
+
+    .pill.secondary {
+      background: #f9fafb;
+      border-color: var(--border);
+      color: var(--text-main);
+    }
+
+    .pill.warning {
+      background: #fff7ed;
+      border-color: #fed7aa;
+      color: #c2410c;
+    }
+
+    .cards-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+      gap: 10px;
+      margin-bottom: 16px;
+    }
+
+    .debt-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      box-shadow: var(--shadow-soft);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .debt-card.upcoming {
+      border-color: #f97316;
+      box-shadow: 0 10px 25px rgba(249,115,22,0.15);
+    }
+
+    .debt-card.overdue {
+      border-color: #dc2626;
+      box-shadow: 0 10px 25px rgba(220,38,38,0.16);
+      background: linear-gradient(to bottom, #fef2f2, #ffffff);
+    }
+
+    .card-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 6px;
+    }
+
+    .bank-name {
+      font-size: 0.95rem;
+      font-weight: 600;
+    }
+
+    .inst-remaining {
+      font-size: 0.78rem;
+      color: var(--text-muted);
+    }
+
+    .amount-row {
+      display: flex;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      margin-top: 2px;
+    }
+
+    .label {
+      color: var(--text-muted);
+      font-size: 0.78rem;
+    }
+
+    .value {
+      font-weight: 500;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .badge-day {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: var(--radius-pill);
+      background: #ecfeff;
+      color: #0f766e;
+      border: 1px solid #a5f3fc;
+      font-size: 0.75rem;
+      margin-top: 4px;
+      align-self: flex-start;
+    }
+
+    .warn-text {
+      font-size: 0.75rem;
+      margin-top: 2px;
+      color: #b45309;
+    }
+
+    .warn-text.overdue {
+      color: #b91c1c;
+    }
+
+    .note {
+      font-size: 0.75rem;
+      color: var(--text-muted);
+      margin-top: 2px;
+    }
+
+    .actions {
+      display: flex;
+      gap: 6px;
+      margin-top: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: none;
+      border-radius: var(--radius-pill);
+      padding: 5px 9px;
+      font-size: 0.75rem;
+      cursor: pointer;
+      background: var(--primary);
+      color: #ffffff;
+      white-space: nowrap;
+    }
+
+    button.undo {
+      background: #ffffff;
+      color: #1d4ed8;
+      border: 1px solid #bfdbfe;
+    }
+
+    button.edit {
+      background: #ffffff;
+      color: #111827;
+      border: 1px solid #d1d5db;
+    }
+
+    button.danger {
+      background: #ffffff;
+      color: var(--danger);
+      border: 1px solid #fecaca;
+    }
+
+    button:disabled {
+      opacity: 0.45;
+      cursor: default;
+    }
+
+    .form-card {
+      background: var(--card-bg);
+      border-radius: var(--radius-lg);
+      border: 1px solid var(--border);
+      padding: 12px;
+      box-shadow: var(--shadow-soft);
+    }
+
+    .form-title {
+      font-size: 0.9rem;
+      font-weight: 600;
+      margin-bottom: 6px;
+    }
+
+    .form-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-bottom: 6px;
+    }
+
+    .form-row input {
+      flex: 1 1 110px;
+      min-width: 0;
+      padding: 7px 9px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: #f9fafb;
+      font-size: 0.78rem;
+      color: var(--text-main);
+    }
+
+    .form-row input:focus {
+      outline: none;
+      border-color: var(--primary);
+      box-shadow: 0 0 0 1px rgba(37,99,235,0.25);
+      background: #ffffff;
+    }
+
+    .form-row button {
+      flex: 0 0 auto;
+      padding-inline: 14px;
+      font-weight: 500;
+    }
+
+    .hint {
+      font-size: 0.74rem;
+      color: var(--text-muted);
+      line-height: 1.4;
+    }
+
+    @media (max-width: 640px) {
+      body { padding: 10px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="shell">
+    <div class="header-card">
+      <h1>Borç Takip</h1>
+      <div class="subtitle">
+        Banka kredisi ve kart taksitlerini kartlar halinde gör, her ödeme sonrasında tek dokunuşla güncelle.
+      </div>
+      <div class="summary-row">
+        <div class="pill" id="monthlyTotal">Aylık Toplam: -</div>
+        <div class="pill secondary" id="remainingTotal">Toplam Kalan Borç: -</div>
+        <div class="pill secondary" id="debtCount">Toplam Kayıt: -</div>
+        <div class="pill warning" id="warningInfo">Yaklaşan / geciken: 0</div>
+      </div>
+    </div>
+
+    <div id="cardsContainer" class="cards-grid"></div>
+
+    <div class="form-card">
+      <div class="form-title">Yeni borç kaydı ekle</div>
+      <div class="form-row">
+        <input id="bankInput" placeholder="Banka (örn. Akbank Kredi)" />
+        <input id="instRemainInput" placeholder="Kalan taksit" type="number" min="0" />
+        <input id="monthlyInput" placeholder="Aylık taksit (TL)" />
+      </div>
+      <div class="form-row">
+        <input id="dayInput" placeholder="Ödeme günü (örn. 4)" />
+        <input id="noteInput" placeholder="Not (opsiyonel)" />
+        <button id="addBtn">Kaydı Ekle</button>
+      </div>
+      <div class="hint">
+        • Sayılara sadece rakam yazman yeterli (ör: <b>9400</b>, <b>4</b>).<br>
+        • Ödeme yaptığında karttaki <b>“1 taksit ödedim”</b> butonuna bas. Yanlış bastıysan <b>“Geri al”</b> ile düzeltebilirsin. <br>
+        • Her karttaki <b>“Bilgileri Düzenle”</b> ile borç detayını güncelleyebilirsin. <br>
+        • Veriler cihazında saklanır (localStorage); sayfayı kapatsan da kalır.
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "borcTakipV1";
+
+    function loadDebts() {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+        } catch (e) {}
+      }
+      return [
+        { id: 1, bank: "Akbank (Kredi)", remaining: 21, monthly: 9400, day: "4",  note: "", originalRemaining: 21, paidMonth: null, paidYear: null },
+        { id: 2, bank: "Akbank (KK)",    remaining: 4,  monthly: 7500, day: "22", note: "", originalRemaining: 4,  paidMonth: null, paidYear: null },
+        { id: 3, bank: "Enpara",         remaining: 13, monthly: 10700, day: "15", note: "", originalRemaining: 13, paidMonth: null, paidYear: null },
+        { id: 4, bank: "Finansbank",     remaining: 13, monthly: 10700, day: "7",  note: "", originalRemaining: 13, paidMonth: null, paidYear: null },
+        { id: 5, bank: "Türkiye Finans", remaining: 8,  monthly: 5800, day: "16", note: "", originalRemaining: 8,  paidMonth: null, paidYear: null }
+      ];
+    }
+
+    let debts = loadDebts();
+
+    function detsSafe(arr) {
+      return arr.map(d => {
+        const rem = Number(d.remaining) || 0;
+        const orig = d.originalRemaining != null ? Number(d.originalRemaining) : rem;
+        let pm = d.paidMonth;
+        let py = d.paidYear;
+        pm = Number(pm);
+        py = Number(py);
+        if (!Number.isFinite(pm)) pm = null;
+        if (!Number.isFinite(py)) py = null;
+
+        return {
+          id: d.id,
+          bank: d.bank,
+          remaining: rem,
+          monthly: Number(d.monthly) || 0,
+          day: d.day ?? "",
+          note: d.note ?? "",
+          originalRemaining: Number(orig) || 0,
+          paidMonth: pm,
+          paidYear: py
+        };
+      });
+    }
+
+    function saveDebts() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(detsSafe(debts)));
+    }
+
+    function formatTL(n) {
+      if (isNaN(n)) return "-";
+      return n.toLocaleString("tr-TR", { maximumFractionDigits: 0 });
+    }
+
+    function getDayInfo(d) {
+      if (!d.day || d.remaining <= 0) return { upcoming: false, overdue: false };
+
+      const today = new Date();
+      const todayDate = today.getDate();
+      const todayMonth = today.getMonth() + 1;
+      const todayYear = today.getFullYear();
+
+      if (d.paidMonth === todayMonth && d.paidYear === todayYear) {
+        return { upcoming: false, overdue: false };
+      }
+
+      const dayNum = parseInt(d.day, 10);
+      if (!Number.isFinite(dayNum)) return { upcoming: false, overdue: false };
+
+      const diff = dayNum - todayDate;
+      const upcoming = diff >= 0 && diff <= 3;
+      const overdue = diff < 0;
+
+      return { upcoming, overdue };
+    }
+
+    function render() {
+      const container = document.getElementById("cardsContainer");
+      container.innerHTML = "";
+      let monthlyTotal = 0;
+      let remainingTotal = 0;
+      let warnCount = 0;
+
+      debts = detsSafe(debts);
+      debts.forEach(d => {
+        const card = document.createElement("div");
+
+        const rowTotal = d.remaining * d.monthly;
+        monthlyTotal += d.monthly;
+        remainingTotal += rowTotal;
+
+        const { upcoming, overdue } = getDayInfo(d);
+        if (upcoming || overdue) warnCount++;
+
+        let cardClass = "debt-card";
+        if (overdue) cardClass += " overdue";
+        else if (upcoming) cardClass += " upcoming";
+        card.className = cardClass;
+
+        const dayBadge = d.day
+          ? `<div class="badge-day">📅 Ayın ${d.day}'i</div>`
+          : "";
+
+        let warnTextHtml = "";
+        if (overdue) {
+          warnTextHtml = `<div class="warn-text overdue">⚠ Ödeme günü geçti. Bir an önce kontrol et.</div>`;
+        } else if (upcoming) {
+          warnTextHtml = `<div class="warn-text">⏰ Ödeme tarihi yaklaşıyor (3 gün içinde).</div>`;
+        }
+
+        const canUndo = d.remaining < d.originalRemaining;
+
+        card.innerHTML = `
+          <div class="card-header">
+            <div class="bank-name">${d.bank || "-"}</div>
+            <div class="inst-remaining">${d.remaining} taksit kaldı</div>
+          </div>
+
+          <div class="amount-row">
+            <div>
+              <div class="label">Aylık taksit</div>
+              <div class="value">${formatTL(d.monthly)} TL</div>
+            </div>
+            <div style="text-align:right;">
+              <div class="label">Bu kartın toplamı</div>
+              <div class="value">${formatTL(rowTotal)} TL</div>
+            </div>
+          </div>
+
+          ${dayBadge}
+          ${warnTextHtml}
+          ${d.note ? `<div class="note">${d.note}</div>` : ""}
+
+          <div class="actions">
+            <button ${d.remaining <= 0 ? "disabled" : ""} data-action="pay" data-id="${d.id}">
+              ✓ 1 taksit ödedim
+            </button>
+            <button class="undo" ${!canUndo ? "disabled" : ""} data-action="undo" data-id="${d.id}">
+              ↺ Geri al
+            </button>
+            <button class="edit" data-action="edit" data-id="${d.id}">
+              ✎ Bilgileri Düzenle
+            </button>
+            <button class="danger" data-action="delete" data-id="${d.id}">
+              Sil
+            </button>
+          </div>
+        `;
+
+        container.appendChild(card);
+      });
+
+      document.getElementById("monthlyTotal").textContent =
+        "Aylık Toplam: " + formatTL(monthlyTotal) + " TL";
+      document.getElementById("remainingTotal").textContent =
+        "Toplam Kalan Borç: " + formatTL(remainingTotal) + " TL";
+      document.getElementById("debtCount").textContent =
+        "Toplam Kayıt: " + debts.length;
+      document.getElementById("warningInfo").textContent =
+        "Yaklaşan / geciken: " + warnCount;
+    }
+
+    document.getElementById("cardsContainer").addEventListener("click", (e) => {
+      const btn = e.target.closest("button");
+      if (!btn) return;
+      const id = Number(btn.getAttribute("data-id"));
+      const action = btn.getAttribute("data-action");
+      const idx = debts.findIndex(d => d.id === id);
+      if (idx === -1) return;
+
+      if (action === "pay") {
+        if (debts[idx].remaining > 0) {
+          const ok = confirm("Bu taksiti ödediğine emin misin?");
+          if (!ok) return;
+
+          debts[idx].remaining -= 1;
+
+          const now = new Date();
+          debts[idx].paidMonth = now.getMonth() + 1;
+          debts[idx].paidYear = now.getFullYear();
+        }
+      } else if (action === "undo") {
+        const d = debts[idx];
+        if (d.remaining < d.originalRemaining) {
+          const ok = confirm("Bu kart için son taksit azaltmasını geri almak istediğine emin misin?");
+          if (!ok) return;
+
+          debts[idx].remaining += 1;
+          debts[idx].paidMonth = null;
+          debts[idx].paidYear = null;
+        }
+      } else if (action === "edit") {
+        const d = debts[idx];
+
+        const newBank = prompt("Banka adı:", d.bank || "");
+        if (newBank === null) return;
+
+        const remInput = prompt("Kalan taksit sayısı:", String(d.remaining));
+        if (remInput === null) return;
+        const newRemaining = Number(remInput.replace(",", "."));
+
+        const monthlyInput = prompt("Aylık taksit (TL):", String(d.monthly));
+        if (monthlyInput === null) return;
+        const newMonthly = Number(monthlyInput.replace(",", "."));
+
+        const newDay = prompt("Ödeme günü (örn. 4):", d.day || "");
+        if (newDay === null) return;
+
+        const newNote = prompt("Not (opsiyonel):", d.note || "");
+        if (newNote === null) return;
+
+        if (!newBank || !Number.isFinite(newRemaining) || !Number.isFinite(newMonthly)) {
+          alert("Banka adı ve sayısal alanlar (kalan taksit, aylık taksit) geçerli olmalı.");
+          return;
+        }
+
+        debts[idx].bank = newBank;
+        debts[idx].remaining = newRemaining;
+        debts[idx].monthly = newMonthly;
+        debts[idx].day = newDay.trim();
+        debts[idx].note = newNote.trim();
+        debts[idx].originalRemaining = newRemaining;
+        debts[idx].paidMonth = null;
+        debts[idx].paidYear = null;
+      } else if (action === "delete") {
+        if (confirm("Bu borç kaydını silmek istiyor musun?")) {
+          debts.splice(idx, 1);
+        }
+      }
+      saveDebts();
+      render();
+    });
+
+    document.getElementById("addBtn").addEventListener("click", () => {
+      const bank = document.getElementById("bankInput").value.trim();
+      const remainingRaw = document.getElementById("instRemainInput").value.trim();
+      const monthlyRaw = document.getElementById("monthlyInput").value.trim();
+      const day = document.getElementById("dayInput").value.trim();
+      const note = document.getElementById("noteInput").value.trim();
+
+      if (!bank || !remainingRaw || !monthlyRaw) {
+        alert("En azından banka, kalan taksit ve aylık taksit alanlarını doldurmalısın.");
+        return;
+      }
+
+      const remaining = Number(remainingRaw.replace(",", "."));
+      const monthly = Number(monthlyRaw.replace(",", "."));
+
+      if (!Number.isFinite(remaining) || !Number.isFinite(monthly)) {
+        alert("Kalan taksit ve aylık taksit alanlarına sayı girmen gerekiyor.");
+        return;
+      }
+
+      const maxId = debts.reduce((m, d) => Math.max(m, d.id || 0), 0);
+      debts.push({
+        id: maxId + 1,
+        bank,
+        remaining,
+        monthly,
+        day,
+        note,
+        originalRemaining: remaining,
+        paidMonth: null,
+        paidYear: null
+      });
+
+      document.getElementById("bankInput").value = "";
+      document.getElementById("instRemainInput").value = "";
+      document.getElementById("monthlyInput").value = "";
+      document.getElementById("dayInput").value = "";
+      document.getElementById("noteInput").value = "";
+
+      saveDebts();
+      render();
+    });
+
+    render();
+  </script>
+</body>
+</html>
